@@ -188,7 +188,7 @@ uint8_t speedlookuptable[10][15] =
 };
 
 uint8_t speedcodelookuptable[16] = {0, 0x3, 0x0C, 0x0F, 0x30, 0x33, 0x3C, 0x3F, 0xC0, 0xC3, 0xCC, 0xCF, 0xF0, 0xF3, 0xFC, 0xFF};
-//uint8_t speedcodelookuptable[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
+ //uint8_t speedcodelookuptable[16] = {2, 3, 4, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
 
 // volatile uint8_t SPEEDINDEX = 7;
 
@@ -209,22 +209,19 @@ volatile uint8_t portahistory = 0xFF; // default is high because the pull-up
 #define STEP_FWD 4
 #define STEP_BCK 3
 
-#define STELLSCHRITTE       10000
+#define STELLSCHRITTE 10000
 
 volatile uint16_t step_remaining = 0;
 
 volatile uint8_t stepper_running = 0;
 volatile uint8_t step_pin_high = 0;
 
+// Aktuelle STEP-Periode in µs, angepasst in Ramp
 
- // Aktuelle STEP-Periode in µs, angepasst in Ramp
- 
 volatile uint16_t current_period_us;
 
+// Profil
 
-
- // Profil
- 
 uint16_t start_period_us = 1500;
 uint16_t max_period_us = 30;
 uint16_t acceleration_us = 50;
@@ -248,16 +245,16 @@ uint16_t acceleration_us = 50;
 
 static inline void timer1_set_half_period(uint16_t period_us)
 {
-    uint32_t ticks;
-    ticks = (uint32_t)period_us * 2UL;
+   uint32_t ticks;
+   ticks = (uint32_t)period_us * 2UL;
 
-    if (ticks < 2)
-        ticks = 2;
+   if (ticks < 2)
+      ticks = 2;
 
-    if (ticks > 65535UL)
-        ticks = 65535UL;
+   if (ticks > 65535UL)
+      ticks = 65535UL;
 
-    OCR1A = (uint16_t)(ticks - 1);
+   OCR1A = (uint16_t)(ticks - 1);
 }
 
 /* ==========================================================
@@ -266,30 +263,30 @@ static inline void timer1_set_half_period(uint16_t period_us)
 
 void timer1_init(void)
 {
-    TCCR1A = 0;
-    TCCR1B = 0;
+   TCCR1A = 0;
+   TCCR1B = 0;
 
-    TCNT1 = 0;
+   TCNT1 = 0;
 
-    /*
-     * CTC
-     */
-    TCCR1B |= (1 << WGM12);
+   /*
+    * CTC
+    */
+   TCCR1B |= (1 << WGM12);
 
-    /*
-     * Prescaler 8
-     */
-    TCCR1B |= (1 << CS11);
+   /*
+    * Prescaler 8
+    */
+   TCCR1B |= (1 << CS11);
 
-    /*
-     * Startwert
-     */
-    OCR1A = 3999;
+   /*
+    * Startwert
+    */
+   OCR1A = 3999;
 
-    /*
-     * Compare A Interrupt
-     */
-    TIMSK1 |= (1 << OCIE1A);
+   /*
+    * Compare A Interrupt
+    */
+   TIMSK1 |= (1 << OCIE1A);
 }
 
 /* ==========================================================
@@ -298,31 +295,31 @@ void timer1_init(void)
 
 void stepper_init(void)
 {
-    /*
-     * Ausgänge
-     */
-    DDRA |= (1 << STEP_PIN);
-    DDRA |= (1 << DIR_PIN);
-    DDRA |= (1 << ENABLE_PIN);
+   /*
+    * Ausgänge
+    */
+   DDRA |= (1 << STEP_PIN);
+   DDRA |= (1 << DIR_PIN);
+   DDRA |= (1 << ENABLE_PIN);
 
-    /*
-     * STEP LOW
-     */
-    PORTA &= ~(1 << STEP_PIN);
+   /*
+    * STEP LOW
+    */
+   PORTA &= ~(1 << STEP_PIN);
 
-    /*
-     * DIR LOW
-     */
-    PORTA &= ~(1 << DIR_PIN);
+   /*
+    * DIR LOW
+    */
+   PORTA &= ~(1 << DIR_PIN);
 
-    /*
-     * DRV8825 aus
-     */
-    PORTA |= (1 << ENABLE_PIN);
+   /*
+    * DRV8825 aus
+    */
+   PORTA |= (1 << ENABLE_PIN);
 
-    timer1_init();
+   timer1_init();
 
-    sei();
+   sei();
 }
 /* ==========================================================
    Profil einstellen
@@ -344,15 +341,15 @@ void stepper_set_profile(uint16_t start_us,
                          uint16_t max_us,
                          uint16_t acceleration)
 {
-    if (start_us < max_us)
-        start_us = max_us;
+   if (start_us < max_us)
+      start_us = max_us;
 
-    if (acceleration == 0)
-        acceleration = 1;
+   if (acceleration == 0)
+      acceleration = 1;
 
-    start_period_us = start_us;
-    max_period_us = max_us;
-    acceleration_us = acceleration;
+   start_period_us = start_us;
+   max_period_us = max_us;
+   acceleration_us = acceleration;
 }
 
 /* ==========================================================
@@ -361,28 +358,28 @@ void stepper_set_profile(uint16_t start_us,
 
 static void stepper_update_speed(void)
 {
-    /*
-     * Beschleunigen:
-     *
-     * Periode verkleinern.
-     */
-    if (current_period_us > max_period_us)
-    {
-        if (current_period_us > max_period_us + acceleration_us)
-        {
-            current_period_us -= acceleration_us;
-        }
-        else
-        {
-            current_period_us = max_period_us;
-        }
+   /*
+    * Beschleunigen:
+    *
+    * Periode verkleinern.
+    */
+   if (current_period_us > max_period_us)
+   {
+      if (current_period_us > max_period_us + acceleration_us)
+      {
+         current_period_us -= acceleration_us;
+      }
+      else
+      {
+         current_period_us = max_period_us;
+      }
 
-        return;
-    }
+      return;
+   }
 
-    /*
-     * Bremsen wird separat von der ISR entschieden.
-     */
+   /*
+    * Bremsen wird separat von der ISR entschieden.
+    */
 }
 
 /* ==========================================================
@@ -391,12 +388,12 @@ static void stepper_update_speed(void)
 
 static inline void stepper_enable(void)
 {
-    PORTA &= ~(1 << ENABLE_PIN);
+   PORTA &= ~(1 << ENABLE_PIN);
 }
 
 static inline void stepper_disable(void)
 {
-    PORTA |= (1 << ENABLE_PIN);
+   PORTA |= (1 << ENABLE_PIN);
 }
 
 /* ==========================================================
@@ -405,44 +402,44 @@ static inline void stepper_disable(void)
 
 void stepper_move(uint16_t steps, uint8_t direction)
 {
-    if (steps == 0)
-        return;
+   if (steps == 0)
+      return;
 
-    /*
-     * Während einer Bewegung nicht neu starten.
-     */
-    if (stepper_running)
-        return;
-   
-     // Richtung setzen
-     
-    if (direction)
-        PORTA |= (1 << DIR_PIN);
-    else
-        PORTA &= ~(1 << DIR_PIN);
+   /*
+    * Während einer Bewegung nicht neu starten.
+    */
+   if (stepper_running)
+      return;
 
-    /*
-     * Schrittzahl
-     */
-    step_remaining = steps;
+   // Richtung setzen
 
-    /*
-     * Startgeschwindigkeit
-     */
-    current_period_us = start_period_us;
-    
-    // STEP LOW
-    
-    PORTA &= ~(1 << STEP_PIN);
+   if (direction)
+      PORTA |= (1 << DIR_PIN);
+   else
+      PORTA &= ~(1 << DIR_PIN);
 
-    step_pin_high = 0;
+   /*
+    * Schrittzahl
+    */
+   step_remaining = steps;
 
-    // Timer auf Startgeschwindigkeit setzen
-    timer1_set_half_period(current_period_us);
+   /*
+    * Startgeschwindigkeit
+    */
+   current_period_us = start_period_us;
 
-     // Motor aktivieren
-    stepper_enable();
-    stepper_running = 1;
+   // STEP LOW
+
+   PORTA &= ~(1 << STEP_PIN);
+
+   step_pin_high = 0;
+
+   // Timer auf Startgeschwindigkeit setzen
+   timer1_set_half_period(current_period_us);
+
+   // Motor aktivieren
+   stepper_enable();
+   stepper_running = 1;
 }
 
 /* ==========================================================
@@ -451,9 +448,8 @@ void stepper_move(uint16_t steps, uint8_t direction)
 
 void stepper_step(uint8_t direction)
 {
-    stepper_move(1, direction);
+   stepper_move(1, direction);
 }
-
 
 /* ==========================================================
    Status
@@ -461,9 +457,8 @@ void stepper_step(uint8_t direction)
 
 uint8_t stepper_busy(void)
 {
-    return stepper_running;
+   return stepper_running;
 }
-
 
 /* ==========================================================
    Timer1 ISR
@@ -471,121 +466,117 @@ uint8_t stepper_busy(void)
 
 ISR(TIM1_COMPA_vect)
 {
-    /*
-     * Keine Bewegung
-     */
-    if (!stepper_running)
-    {
-        PORTA &= ~(1 << STEP_PIN);
-        return;
-    }
+   /*
+    * Keine Bewegung
+    */
+   if (!stepper_running)
+   {
+      PORTA &= ~(1 << STEP_PIN);
+      return;
+   }
 
-    /*
-     * ----------------------------------------------
-     * LOW -> HIGH
-     * ----------------------------------------------
-     */
+   /*
+    * ----------------------------------------------
+    * LOW -> HIGH
+    * ----------------------------------------------
+    */
 
-    if (!step_pin_high)
-    {
-        PORTA |= (1 << STEP_PIN);
+   if (!step_pin_high)
+   {
+      PORTA |= (1 << STEP_PIN);
 
-        step_pin_high = 1;
+      step_pin_high = 1;
 
-        return;
-    }
+      return;
+   }
 
-    /*
-     * ----------------------------------------------
-     * HIGH -> LOW
-     * ----------------------------------------------
-     */
+   /*
+    * ----------------------------------------------
+    * HIGH -> LOW
+    * ----------------------------------------------
+    */
 
-    PORTA &= ~(1 << STEP_PIN);
+   PORTA &= ~(1 << STEP_PIN);
 
-    step_pin_high = 0;
+   step_pin_high = 0;
 
-    /*
-     * Ein vollständiger STEP
-     */
-    if (step_remaining > 0)
-        step_remaining--;
+   /*
+    * Ein vollständiger STEP
+    */
+   if (step_remaining > 0)
+      step_remaining--;
 
-    /*
-     * ----------------------------------------------
-     * Fertig
-     * ----------------------------------------------
-     */
+   /*
+    * ----------------------------------------------
+    * Fertig
+    * ----------------------------------------------
+    */
 
-    if (step_remaining == 0)
-    {
-        stepper_running = 0;
+   if (step_remaining == 0)
+   {
+      stepper_running = 0;
 
-        PORTA &= ~(1 << STEP_PIN);
+      PORTA &= ~(1 << STEP_PIN);
 
-        /*
-         * Motor stromlos
-         */
-        stepper_disable();
+      /*
+       * Motor stromlos
+       */
+      stepper_disable();
 
-        return;
-    }
+      return;
+   }
 
-    
-     // ----------------------------------------------
-     //Beschleunigen / Bremsen
-     // ----------------------------------------------
-   
-     // Wenn noch genug Schritte vorhanden sind: 
-    //      beschleunigen.
-     
-     // Wenn nicht mehr genug Schritte für das Abbremsen vorhanden sind:
-     //      abbremsen.
-     
-     // Anzahl Schritte, die ungefähr zum Abbremsen benötigt werden.
-     
-     uint16_t brake_steps = 0;
+   // ----------------------------------------------
+   // Beschleunigen / Bremsen
+   // ----------------------------------------------
 
-    if (acceleration_us > 0 &&
-        current_period_us < start_period_us)
-    {
-        brake_steps =
-            (start_period_us - current_period_us
-             + acceleration_us - 1) / acceleration_us;
-    }
+   // Wenn noch genug Schritte vorhanden sind:
+   //      beschleunigen.
 
-    if (step_remaining <= brake_steps + 1)
-    {
-        // Bremsen: Periode erhöhen
-        uint32_t next =
-            (uint32_t)current_period_us + acceleration_us;
+   // Wenn nicht mehr genug Schritte für das Abbremsen vorhanden sind:
+   //      abbremsen.
 
-        if (next >= start_period_us)
-            current_period_us = start_period_us;
-        else
-            current_period_us = (uint16_t)next;
-    }
-    else
-    {
-        // Beschleunigen: Periode verkleinern
-        if (current_period_us > max_period_us)
-        {
-            if ((uint32_t)current_period_us <=
-                (uint32_t)max_period_us + acceleration_us)
-            {
-                current_period_us = max_period_us;
-            }
-            else
-            {
-                current_period_us -= acceleration_us;
-            }
-        }
-    }
+   // Anzahl Schritte, die ungefähr zum Abbremsen benötigt werden.
 
-    timer1_set_half_period(current_period_us);
+   uint16_t brake_steps = 0;
+
+   if (acceleration_us > 0 &&
+       current_period_us < start_period_us)
+   {
+      brake_steps =
+          (start_period_us - current_period_us + acceleration_us - 1) / acceleration_us;
+   }
+
+   if (step_remaining <= brake_steps + 1)
+   {
+      // Bremsen: Periode erhöhen
+      uint32_t next =
+          (uint32_t)current_period_us + acceleration_us;
+
+      if (next >= start_period_us)
+         current_period_us = start_period_us;
+      else
+         current_period_us = (uint16_t)next;
+   }
+   else
+   {
+      // Beschleunigen: Periode verkleinern
+      if (current_period_us > max_period_us)
+      {
+         if ((uint32_t)current_period_us <=
+             (uint32_t)max_period_us + acceleration_us)
+         {
+            current_period_us = max_period_us;
+         }
+         else
+         {
+            current_period_us -= acceleration_us;
+         }
+      }
+   }
+
+   timer1_set_half_period(current_period_us);
 }
-
-
 
 // End Stepper
 // Funktion, um ein Byte in den EEPROM zu schreiben
@@ -880,9 +871,9 @@ ISR(TIM0_COMPA_vect) //   Schaltet Impuls an MOTORB_PIN LO wenn speed
             }
             else if (INT0status & (1 << INT0_PAKET_B)) // zweites Paket, Werte testen
             {
-               //OSZIALO;
-               // displaystatus |= (1<<DISPLAY_GO);
-               //  // Displayfenster begin
+               // OSZIALO;
+               //  displaystatus |= (1<<DISPLAY_GO);
+               //   // Displayfenster begin
 
                // displayfenstercounter = MAXFENSTERCOUNT;
                //  MARK: EQUAL
@@ -929,17 +920,28 @@ ISR(TIM0_COMPA_vect) //   Schaltet Impuls an MOTORB_PIN LO wenn speed
                         }
                      }
                      */
-                     deflokdata = rawdataB ; // & 0x0F;
+                     deflokdata = rawdataB; // & 0x0F;
                      OSZIALO;
                      // Weichennummer checken
                      WEICHENCODE = 0xFF;
-                     WEICHENCODE = WEICHEDIP_PIN; // & 0x0F;
 
-                     WEICHENCODE = ~WEICHENCODE;                          // dipschalter ist active LOW > invertieren
+                     WEICHENCODE = WEICHEDIP_PIN; // & 0x0F;
+                     WEICHENCODE = ~WEICHENCODE;  // dipschalter ist active LOW > invertieren
+
+                     // weichencode flip
+                     /*
+                     WEICHENCODE = 0;
+                     WEICHENCODE |= (!(WEICHEDIP_PIN & (1 << WEICHEDIP0))) << 0;
+                     WEICHENCODE |= (!(WEICHEDIP_PIN & (1 << WEICHEDIP1))) << 1;
+                     WEICHENCODE |= (!(WEICHEDIP_PIN & (1 << WEICHEDIP2))) << 2;
+                     WEICHENCODE |= (!(WEICHEDIP_PIN & (1 << WEICHEDIP3))) << 3;
+                     // Reihenfolge invertieren
+                     */
                      WEICHENCODE &= 0x0F; // 4 Bit
-                                                     
-                     //WEICHENCODE = 2;
-                     if (deflokdata == speedcodelookuptable[WEICHENCODE]) // Weiche passt                     
+
+                      
+                     if (deflokdata == speedcodelookuptable[WEICHENCODE]) // Weiche passt
+                     //if (deflokdata)
                      {
                         // OSZIALO;
                         if (weichenstatus & (1 << WEICHEWAIT))
@@ -1093,14 +1095,14 @@ int main(void)
       if (lastweichenstatus < 0xFF) // schon etwas gesichert
       {
          weichenstatus = lastweichenstatus;
-         if(weichenstatus & (1<<ABLENKUNG))
+         if (weichenstatus & (1 << ABLENKUNG))
          {
             // Weiche auf Ablenkung
             weichenstatus &= ~(1 << GERADE);
             WEICHEPORT &= ~(1 << WEICHEA_PIN); // sicher ist sicher
             WEICHEPORT |= (1 << WEICHEB_PIN);
          }
-         else if(weichenstatus & (1<<GERADE))
+         else if (weichenstatus & (1 << GERADE))
          {
             weichenstatus &= ~(1 << ABLENKUNG);
             WEICHEPORT |= (1 << WEICHEA_PIN);
@@ -1109,24 +1111,21 @@ int main(void)
 
          weichenstatus |= (1 << WEICHESTART);
          weichenimpulscounter = 0;
-     
-         
       }
    }
    else // default
    {
       weichenstatus |= ~(1 << ABLENKUNG);
       weichenstatus |= ~(1 << GERADE);
-      
-         if (!(weichenstatus & (1 << WEICHESTART)))
-         {
-            // Weiche starten
 
-            weichenstatus |= (1 << WEICHESTART);
-            weichenimpulscounter = 0;
-            WEICHEPORT |= (1 << WEICHEA_PIN);
-         }
-      
+      if (!(weichenstatus & (1 << WEICHESTART)))
+      {
+         // Weiche starten
+
+         weichenstatus |= (1 << WEICHESTART);
+         weichenimpulscounter = 0;
+         WEICHEPORT |= (1 << WEICHEA_PIN);
+      }
    }
    // end EEPROM
 

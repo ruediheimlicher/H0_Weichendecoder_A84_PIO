@@ -135,6 +135,8 @@
 #define WEICHEDIP_PORT    PORTA
 #define WEICHEDIP_DDR     DDRA
 #define WEICHEDIP_PIN     PINA
+
+
 #define WEICHEDIP0        0
 #define WEICHEDIP1        1
 #define WEICHEDIP2        2
